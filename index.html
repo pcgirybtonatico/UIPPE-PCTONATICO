@@ -25,30 +25,39 @@
     .controls { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
     select, input, button, textarea {
       padding: .55rem .75rem; border-radius: 6px; border: 1px solid var(--border); font-size: .95rem;
+      width: 100%; max-width: 100%;
+    }
+    header .controls select,
+    header .controls input,
+    header .controls button {
+      width: auto;
     }
     button {
       background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
     }
     button.secondary { background: var(--primary); }
-    button.sm { padding: .35rem .6rem; font-size: .85rem; }
+    button.sm { padding: .35rem .6rem; font-size: .85rem; width: auto; }
     main { max-width: 1150px; margin: 1.25rem auto; padding: 0 1rem; display: grid; gap: 1.25rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+    .grid-2 > * { min-width: 0; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+      box-shadow: 0 1px 3px rgba(0,0,0,.04); min-width: 0; overflow: hidden;
     }
     .card h2 { margin: 0 0 .85rem; font-size: 1.05rem; color: var(--primary); }
-    .form-row { display: grid; gap: .6rem; margin-bottom: .75rem; }
-    label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+    .form-row { display: grid; gap: .6rem; margin-bottom: .75rem; min-width: 0; }
+    .form-row > div { min-width: 0; }
+    label { font-size: .82rem; font-weight: 600; color: var(--muted); display: block; }
     table { width: 100%; border-collapse: collapse; font-size: .9rem; }
     th, td { padding: .55rem; border-bottom: 1px solid var(--border); text-align: left; }
     th { background: #f9fafb; color: var(--primary); font-size: .82rem; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .status { font-size: .85rem; margin-top: .4rem; color: var(--muted); }
-    .tabs { display: flex; gap: .5rem; margin-bottom: .5rem; }
-    .tab-btn { background: #e5e7eb; color: var(--text); }
+    .tabs { display: flex; gap: .5rem; margin-bottom: .5rem; flex-wrap: wrap; }
+    .tab-btn { background: #e5e7eb; color: var(--text); width: auto; }
     .tab-btn.active { background: var(--primary); color: #fff; }
     .hidden { display: none; }
+    .table-wrap { width: 100%; overflow-x: auto; }
   </style>
 </head>
 <body>
@@ -86,25 +95,25 @@
         <h2>Registrar actividad</h2>
         <form id="formConteo" onsubmit="enviarConteo(event)">
           <div class="form-row">
-            <label>Concepto / Actividad</label>
+            <label for="conceptoSelect">Concepto / Actividad</label>
             <select id="conceptoSelect" required></select>
           </div>
           <div class="form-row" style="grid-template-columns: 1fr 1fr;">
             <div>
-              <label>Cantidad</label>
+              <label for="cantidadInput">Cantidad</label>
               <input id="cantidadInput" type="number" min="1" value="1" required />
             </div>
             <div>
-              <label>Fecha</label>
+              <label for="fechaInput">Fecha</label>
               <input id="fechaInput" type="date" required />
             </div>
           </div>
           <div class="form-row">
-            <label>Responsable / Turno</label>
+            <label for="responsableInput">Responsable / Turno</label>
             <input id="responsableInput" type="text" placeholder="Ej. Omar Acosta / Turno Rojo" />
           </div>
           <div class="form-row">
-            <label>Nota o referencia de evidencia</label>
+            <label for="notaInput">Nota o referencia de evidencia</label>
             <input id="notaInput" type="text" placeholder="Ej. Folio, comunidad, oficio o enlace" />
           </div>
           <button type="submit">Guardar conteo</button>
@@ -114,7 +123,7 @@
 
       <div class="card">
         <h2>Acumulado del periodo</h2>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -134,7 +143,7 @@
 
       <div class="card" style="grid-column: 1 / -1;">
         <h2>Últimos registros del trimestre</h2>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -159,15 +168,15 @@
         <h2>Subir respaldo a Google Drive</h2>
         <form id="formRespaldo" onsubmit="enviarRespaldo(event)">
           <div class="form-row">
-            <label>Rubro o actividad relacionada</label>
+            <label for="respaldoConceptoSelect">Rubro o actividad relacionada</label>
             <select id="respaldoConceptoSelect"></select>
           </div>
           <div class="form-row">
-            <label>Archivo (PDF, imagen, hoja de cálculo, etc.)</label>
+            <label for="archivoInput">Archivo (PDF, imagen, hoja de cálculo, etc.)</label>
             <input id="archivoInput" type="file" required />
           </div>
           <div class="form-row">
-            <label>Observaciones</label>
+            <label for="obsRespaldoInput">Observaciones</label>
             <textarea id="obsRespaldoInput" rows="2" placeholder="Ej. Lista de asistencia, oficio, evidencia fotográfica"></textarea>
           </div>
           <button type="submit">Subir respaldo</button>
@@ -177,7 +186,7 @@
 
       <div class="card">
         <h2>Respaldos del trimestre</h2>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -201,11 +210,11 @@
         <p class="status">Útil cuando cambia la planeación anual o entran nuevos rubros de evaluación.</p>
         <form onsubmit="enviarConcepto(event)">
           <div class="form-row">
-            <label>Nombre de la actividad o meta</label>
+            <label for="nuevoConceptoNombre">Nombre de la actividad o meta</label>
             <input id="nuevoConceptoNombre" type="text" required placeholder="Ej. Inspección a establecimientos" />
           </div>
           <div class="form-row">
-            <label>Unidad de medida</label>
+            <label for="nuevoConceptoUnidad">Unidad de medida</label>
             <input id="nuevoConceptoUnidad" type="text" value="Registro" required />
           </div>
           <button type="submit">Agregar concepto</button>
@@ -309,7 +318,7 @@
     }
 
     async function sumarRapido(idConcepto, nombre) {
-      await postApi({
+      const out = await postApi({
         action: 'registrar_conteo',
         pin: document.getElementById('pinInput').value,
         anio: document.getElementById('anioSelect').value,
@@ -321,7 +330,9 @@
         responsable: 'Registro rápido',
         nota: '+1 desde tabla'
       });
-      cargarTodo();
+      if (out.ok) {
+        await cargarTodo();
+      }
     }
 
     async function enviarConteo(e) {
@@ -346,7 +357,7 @@
       if (out.ok) {
         document.getElementById('cantidadInput').value = 1;
         document.getElementById('notaInput').value = '';
-        cargarTodo();
+        await cargarTodo();
       }
     }
 
@@ -372,7 +383,7 @@
       msg.textContent = out.ok ? 'Respaldo guardado en Drive.' : 'Error: ' + out.error;
       if (out.ok) {
         document.getElementById('formRespaldo').reset();
-        cargarTodo();
+        await cargarTodo();
       }
     }
 
@@ -389,7 +400,7 @@
       msg.textContent = out.ok ? 'Concepto agregado.' : 'Error: ' + out.error;
       if (out.ok) {
         document.getElementById('nuevoConceptoNombre').value = '';
-        cargarTodo();
+        await cargarTodo();
         cambiarTab('conteo');
       }
     }
@@ -412,7 +423,7 @@
     }
 
     function escapeJs(str) {
-      return String(str).replace(/'/g, "\\'");
+      return String(str).replace(/'/g, "\'");
     }
 
     cargarTodo();
