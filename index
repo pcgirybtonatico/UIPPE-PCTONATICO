@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conteo y Respaldos UIPPE | PC Tonatico</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1b365d;
+      --accent: #b45309;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary); color: #fff; padding: 1rem 1.5rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header small { opacity: .85; display: block; }
+    .controls { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+    select, input, button, textarea {
+      padding: .55rem .75rem; border-radius: 6px; border: 1px solid var(--border); font-size: .95rem;
+    }
+    button {
+      background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
+    }
+    button.secondary { background: var(--primary); }
+    button.sm { padding: .35rem .6rem; font-size: .85rem; }
+    main { max-width: 1150px; margin: 1.25rem auto; padding: 0 1rem; display: grid; gap: 1.25rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .card h2 { margin: 0 0 .85rem; font-size: 1.05rem; color: var(--primary); }
+    .form-row { display: grid; gap: .6rem; margin-bottom: .75rem; }
+    label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .55rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f9fafb; color: var(--primary); font-size: .82rem; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .status { font-size: .85rem; margin-top: .4rem; color: var(--muted); }
+    .tabs { display: flex; gap: .5rem; margin-bottom: .5rem; }
+    .tab-btn { background: #e5e7eb; color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CMPC-GIRyB Tonatico — Conteo y Respaldos UIPPE</h1>
+      <small>Registro flexible de actividades y evidencias por trimestre</small>
+    </div>
+    <div class="controls">
+      <select id="anioSelect">
+        <option value="2026" selected>2026</option>
+        <option value="2027">2027</option>
+      </select>
+      <select id="trimestreSelect">
+        <option value="T1">1er Trimestre (T1)</option>
+        <option value="T2">2do Trimestre (T2)</option>
+        <option value="T3">3er Trimestre (T3)</option>
+        <option value="T4">4to Trimestre (T4)</option>
+      </select>
+      <input id="pinInput" type="password" placeholder="PIN" style="width:85px" value="2026" />
+      <button class="secondary" onclick="cargarTodo()">Actualizar</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button id="tabConteo" class="tab-btn active" onclick="cambiarTab('conteo')">Conteo de Actividades</button>
+      <button id="tabRespaldos" class="tab-btn" onclick="cambiarTab('respaldos')">Respaldos Trimestrales</button>
+      <button id="tabConceptos" class="tab-btn" onclick="cambiarTab('conceptos')">Administrar Conceptos</button>
+    </div>
+
+    <!-- SECCIÓN CONTEO -->
+    <section id="secConteo" class="grid-2">
+      <div class="card">
+        <h2>Registrar actividad</h2>
+        <form id="formConteo" onsubmit="enviarConteo(event)">
+          <div class="form-row">
+            <label>Concepto / Actividad</label>
+            <select id="conceptoSelect" required></select>
+          </div>
+          <div class="form-row" style="grid-template-columns: 1fr 1fr;">
+            <div>
+              <label>Cantidad</label>
+              <input id="cantidadInput" type="number" min="1" value="1" required />
+            </div>
+            <div>
+              <label>Fecha</label>
+              <input id="fechaInput" type="date" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Responsable / Turno</label>
+            <input id="responsableInput" type="text" placeholder="Ej. Omar Acosta / Turno Rojo" />
+          </div>
+          <div class="form-row">
+            <label>Nota o referencia de evidencia</label>
+            <input id="notaInput" type="text" placeholder="Ej. Folio, comunidad, oficio o enlace" />
+          </div>
+          <button type="submit">Guardar conteo</button>
+          <div id="msgConteo" class="status"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Acumulado del periodo</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Actividad</th>
+                <th>Unidad</th>
+                <th class="num">Trimestre</th>
+                <th class="num">Acum. Año</th>
+                <th class="num">Rápido</th>
+              </tr>
+            </thead>
+            <tbody id="tablaResumen">
+              <tr><td colspan="5">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="grid-column: 1 / -1;">
+        <h2>Últimos registros del trimestre</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Actividad</th>
+                <th class="num">Cant.</th>
+                <th>Responsable</th>
+                <th>Nota</th>
+              </tr>
+            </thead>
+            <tbody id="tablaRegistros">
+              <tr><td colspan="5">Sin registros cargados</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN RESPALDOS -->
+    <section id="secRespaldos" class="grid-2 hidden">
+      <div class="card">
+        <h2>Subir respaldo a Google Drive</h2>
+        <form id="formRespaldo" onsubmit="enviarRespaldo(event)">
+          <div class="form-row">
+            <label>Rubro o actividad relacionada</label>
+            <select id="respaldoConceptoSelect"></select>
+          </div>
+          <div class="form-row">
+            <label>Archivo (PDF, imagen, hoja de cálculo, etc.)</label>
+            <input id="archivoInput" type="file" required />
+          </div>
+          <div class="form-row">
+            <label>Observaciones</label>
+            <textarea id="obsRespaldoInput" rows="2" placeholder="Ej. Lista de asistencia, oficio, evidencia fotográfica"></textarea>
+          </div>
+          <button type="submit">Subir respaldo</button>
+          <div id="msgRespaldo" class="status"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Respaldos del trimestre</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Rubro</th>
+                <th>Archivo</th>
+                <th>Enlace</th>
+              </tr>
+            </thead>
+            <tbody id="tablaRespaldos">
+              <tr><td colspan="3">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN CONCEPTOS -->
+    <section id="secConceptos" class="hidden">
+      <div class="card" style="max-width:600px;">
+        <h2>Agregar nuevo concepto a contar</h2>
+        <p class="status">Útil cuando cambia la planeación anual o entran nuevos rubros de evaluación.</p>
+        <form onsubmit="enviarConcepto(event)">
+          <div class="form-row">
+            <label>Nombre de la actividad o meta</label>
+            <input id="nuevoConceptoNombre" type="text" required placeholder="Ej. Inspección a establecimientos" />
+          </div>
+          <div class="form-row">
+            <label>Unidad de medida</label>
+            <input id="nuevoConceptoUnidad" type="text" value="Registro" required />
+          </div>
+          <button type="submit">Agregar concepto</button>
+          <div id="msgConcepto" class="status"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx6k8n9B9BvbCnzIddEtspWaLhome0hXCuZ_hFE5HabpkAFxqjwCet00QWqPat0_5lwAQ/exec';
+
+    document.getElementById('fechaInput').valueAsDate = new Date();
+    document.getElementById('anioSelect').addEventListener('change', cargarTodo);
+    document.getElementById('trimestreSelect').addEventListener('change', cargarTodo);
+
+    function cambiarTab(tab) {
+      ['conteo', 'respaldos', 'conceptos'].forEach(t => {
+        document.getElementById('sec' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+    }
+
+    async function cargarTodo() {
+      const anio = document.getElementById('anioSelect').value;
+      const trimestre = document.getElementById('trimestreSelect').value;
+      try {
+        const res = await fetch(`${API_URL}?action=estado&anio=${anio}&trimestre=${trimestre}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        poblarSelectConceptos(data.conceptos);
+        renderResumen(data.resumen);
+        renderRegistros(data.registros);
+        renderRespaldos(data.respaldos);
+      } catch (e) {
+        document.getElementById('tablaResumen').innerHTML = `<tr><td colspan="5">Error al conectar: ${e.message}</td></tr>`;
+      }
+    }
+
+    function poblarSelectConceptos(conceptos) {
+      const sel1 = document.getElementById('conceptoSelect');
+      const sel2 = document.getElementById('respaldoConceptoSelect');
+      sel1.innerHTML = '';
+      sel2.innerHTML = '<option value="General">General del trimestre</option>';
+      conceptos.forEach(c => {
+        const op1 = new Option(`${c.nombre} (${c.unidad})`, c.id);
+        op1.dataset.nombre = c.nombre;
+        sel1.add(op1);
+        sel2.add(new Option(c.nombre, c.nombre));
+      });
+    }
+
+    function renderResumen(items) {
+      const tbody = document.getElementById('tablaResumen');
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Sin conceptos activos</td></tr>';
+        return;
+      }
+      tbody.innerHTML = items.map(i => `
+        <tr>
+          <td>${i.nombre}</td>
+          <td>${i.unidad}</td>
+          <td class="num"><strong>${i.total_trimestre}</strong></td>
+          <td class="num">${i.total_anual}</td>
+          <td class="num"><button class="sm" onclick="sumarRapido(${i.id}, '${escapeJs(i.nombre)}')">+1</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRegistros(rows) {
+      const tbody = document.getElementById('tablaRegistros');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Sin registros en este trimestre</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${String(r.fecha).slice(0, 10)}</td>
+          <td>${r.nombre}</td>
+          <td class="num">${r.cantidad}</td>
+          <td>${r.responsable || '-'}</td>
+          <td>${r.nota || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRespaldos(rows) {
+      const tbody = document.getElementById('tablaRespaldos');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="3">Sin respaldos cargados en este trimestre</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.concepto}</td>
+          <td>${r.archivo}</td>
+          <td><a href="${r.url}" target="_blank" rel="noopener">Abrir</a></td>
+        </tr>
+      `).join('');
+    }
+
+    async function sumarRapido(idConcepto, nombre) {
+      await postApi({
+        action: 'registrar_conteo',
+        pin: document.getElementById('pinInput').value,
+        anio: document.getElementById('anioSelect').value,
+        trimestre: document.getElementById('trimestreSelect').value,
+        fecha: new Date().toISOString().slice(0, 10),
+        id_concepto: idConcepto,
+        nombre_actividad: nombre,
+        cantidad: 1,
+        responsable: 'Registro rápido',
+        nota: '+1 desde tabla'
+      });
+      cargarTodo();
+    }
+
+    async function enviarConteo(e) {
+      e.preventDefault();
+      const msg = document.getElementById('msgConteo');
+      msg.textContent = 'Guardando...';
+      const sel = document.getElementById('conceptoSelect');
+      const nombre = sel.options[sel.selectedIndex]?.dataset.nombre || '';
+      const out = await postApi({
+        action: 'registrar_conteo',
+        pin: document.getElementById('pinInput').value,
+        anio: document.getElementById('anioSelect').value,
+        trimestre: document.getElementById('trimestreSelect').value,
+        fecha: document.getElementById('fechaInput').value,
+        id_concepto: sel.value,
+        nombre_actividad: nombre,
+        cantidad: document.getElementById('cantidadInput').value,
+        responsable: document.getElementById('responsableInput').value,
+        nota: document.getElementById('notaInput').value
+      });
+      msg.textContent = out.ok ? 'Conteo guardado.' : 'Error: ' + out.error;
+      if (out.ok) {
+        document.getElementById('cantidadInput').value = 1;
+        document.getElementById('notaInput').value = '';
+        cargarTodo();
+      }
+    }
+
+    async function enviarRespaldo(e) {
+      e.preventDefault();
+      const msg = document.getElementById('msgRespaldo');
+      const file = document.getElementById('archivoInput').files[0];
+      if (!file) return;
+      msg.textContent = 'Subiendo archivo a Google Drive...';
+
+      const base64 = await fileToBase64(file);
+      const out = await postApi({
+        action: 'subir_respaldo',
+        pin: document.getElementById('pinInput').value,
+        anio: document.getElementById('anioSelect').value,
+        trimestre: document.getElementById('trimestreSelect').value,
+        concepto: document.getElementById('respaldoConceptoSelect').value,
+        nombreArchivo: file.name,
+        mimeType: file.type,
+        base64: base64,
+        observaciones: document.getElementById('obsRespaldoInput').value
+      });
+      msg.textContent = out.ok ? 'Respaldo guardado en Drive.' : 'Error: ' + out.error;
+      if (out.ok) {
+        document.getElementById('formRespaldo').reset();
+        cargarTodo();
+      }
+    }
+
+    async function enviarConcepto(e) {
+      e.preventDefault();
+      const msg = document.getElementById('msgConcepto');
+      msg.textContent = 'Agregando...';
+      const out = await postApi({
+        action: 'agregar_concepto',
+        pin: document.getElementById('pinInput').value,
+        nombre: document.getElementById('nuevoConceptoNombre').value,
+        unidad: document.getElementById('nuevoConceptoUnidad').value
+      });
+      msg.textContent = out.ok ? 'Concepto agregado.' : 'Error: ' + out.error;
+      if (out.ok) {
+        document.getElementById('nuevoConceptoNombre').value = '';
+        cargarTodo();
+        cambiarTab('conteo');
+      }
+    }
+
+    async function postApi(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/'/g, "\\'");
+    }
+
+    cargarTodo();
+  </script>
+</body>
+</html>
